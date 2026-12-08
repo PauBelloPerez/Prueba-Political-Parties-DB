@@ -89,6 +89,27 @@
       font-family: var(--font);
     }
 
+    /* ========== Construction notice ========== */
+    .construction-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 24px;
+      background: #F6C453;
+      color: var(--ink);
+      border-bottom: 2px solid var(--sea-deep);
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.35;
+      text-align: center;
+    }
+
     /* ========== Canvas: the map IS the page ========== */
     .canvas {
       position: fixed;
@@ -111,7 +132,7 @@
     }
 
     .leaflet-top.leaflet-left {
-      top: 170px;
+      top: 210px;
       left: 24px;
     }
 
@@ -193,7 +214,7 @@
     /* ========== Floating top bar (over the map) ========== */
     .topbar {
       position: absolute;
-      top: 0;
+      top: 40px;
       left: 0;
       right: 0;
       z-index: 1100;
@@ -326,7 +347,7 @@
     /* ========== Floating countries panel ========== */
     .side-panel {
       position: absolute;
-      top: 108px;
+      top: 148px;
       right: 24px;
       bottom: calc(14vh + 34px);
       width: 302px;
@@ -834,6 +855,12 @@ margin: 4px -6px 0;
 
     /* ========== Responsive ========== */
     @media (max-width: 1100px) {
+      .construction-banner {
+        position: relative;
+        min-height: 0;
+        padding: 9px 18px;
+      }
+
       .canvas {
         position: static;
         z-index: auto;
@@ -843,6 +870,7 @@ margin: 4px -6px 0;
 
       .topbar {
         position: relative;
+        top: auto;
         order: 1;
         background: var(--sea);
         padding: 18px 18px 14px;
@@ -964,6 +992,10 @@ margin: 4px -6px 0;
   </style>
 </head>
 <body>
+  <div class="construction-banner" role="status">
+    This website is under construction. Some data and features may be incomplete or change.
+  </div>
+
   <!-- ========== Canvas: full-viewport map with floating layers ========== -->
   <div class="canvas">
     <!-- Interactive Map (the page background itself) -->
@@ -1059,7 +1091,7 @@ margin: 4px -6px 0;
           </div>
           <div class="selection-stat">
             <strong id="selectionWomen">&mdash;</strong>
-            <span>women</span>
+            <span>women (since 2009)</span>
           </div>
           <div class="selection-stat">
             <strong id="selectionUpdated">&mdash;</strong>
@@ -1445,9 +1477,24 @@ margin: 4px -6px 0;
           leaders.set(key, current);
         });
 
+        const leadersSince2009 = new Map();
+        selectedRows
+          .filter(row => numericOrBlank(row['Year became leader']) >= 2009)
+          .forEach(row => {
+            const name = String(row['Party leader'] || '').trim();
+            const key = leaderKey(name);
+            if (!key) return;
+            const current = leadersSince2009.get(key) || { female: false };
+            current.female = current.female || numericOrBlank(row['Female leader (0= male; 1 = female)']) === 1;
+            leadersSince2009.set(key, current);
+          });
+
         const uniqueLeaders = leaders.size;
-        const womenLeaders = Array.from(leaders.values()).filter(leader => leader.female).length;
-        const womenShare = uniqueLeaders ? `${Math.round((womenLeaders / uniqueLeaders) * 100)}%` : '—';
+        const leadersInWomenMetric = leadersSince2009.size;
+        const womenLeaders = Array.from(leadersSince2009.values()).filter(leader => leader.female).length;
+        const womenShare = leadersInWomenMetric
+          ? `${Math.round((womenLeaders / leadersInWomenMetric) * 100)}%`
+          : '\u2014';
 
         setSelectionMetric('selectionObservations', formatNumber(selectedRows.length));
         setSelectionMetric('selectionParties', formatNumber(parties.size));
